@@ -5,13 +5,15 @@ import java.util.List;
 
 import parqueadero.modelo.Registro;
 
-public class RepositorioMemoria {
+public class RepositorioMemoria implements RepositorioRegistros{
 
     private List<Registro> registros = new ArrayList<>();
 
     public void guardar(Registro registro) {
         registros.add(registro);
     }
+
+
 
     public Registro buscarActivo(String identificador) {
         for (Registro r : registros) {
