@@ -6,7 +6,7 @@ import parqueadero.modelo.Cliente;
 import parqueadero.modelo.Vehiculo;
 import parqueadero.servicio.ParqueaderoService;
 
-public class Administrador implements OperacionesParqueadero {
+public class Administrador implements OperacionesAdministrativas {
 
     private String nombre;
     private ParqueaderoService servicio;
@@ -16,15 +16,6 @@ public class Administrador implements OperacionesParqueadero {
         this.servicio = servicio;
     }
 
-    @Override
-    public void registrarEntrada(Vehiculo vehiculo, Cliente cliente, LocalDateTime hora) {
-        throw new UnsupportedOperationException("El administrador " + nombre + " no registra entradas");
-    }
-
-    @Override
-    public void registrarSalida(String identificador, LocalDateTime hora, String medioPago) {
-        throw new UnsupportedOperationException("El administrador " + nombre + " no registra salidas");
-    }
 
     @Override
     public void cerrarCaja() {
