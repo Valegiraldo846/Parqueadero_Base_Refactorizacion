@@ -10,11 +10,11 @@ public class Vehiculo {
         this.tipo = tipo;
     }
 
-    public String getPlaca() {
-        return placa;
-    }
 
     public String getTipo() {
         return tipo;
+    }
+    public String getIdentificador() {
+        return placa;
     }
 }

@@ -3,10 +3,7 @@ package parqueadero.servicio;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Locale;
-
-import parqueadero.modelo.Bicicleta;
 import parqueadero.modelo.Cliente;
-import parqueadero.modelo.ClienteMensualidad;
 import parqueadero.modelo.Registro;
 import parqueadero.modelo.Vehiculo;
 import parqueadero.notificacion.Notificador;
@@ -27,12 +24,7 @@ public class ParqueaderoService {
     }
 
     public void registrarEntrada(Vehiculo vehiculo, Cliente cliente, LocalDateTime hora) {
-        String identificador;
-        if (vehiculo instanceof Bicicleta) {
-            identificador = ((Bicicleta) vehiculo).getCodigoFicha();
-        } else {
-            identificador = vehiculo.getPlaca();
-        }
+        String identificador = vehiculo.getIdentificador();
 
         int cupos;
         switch (vehiculo.getTipo()) {
@@ -100,13 +92,7 @@ public class ParqueaderoService {
             valor = 0;
         }
 
-        if (registro.cliente.isEstudiante()) {
-            valor = valor - (valor * 0.10);
-        }
-
-        if (registro.cliente instanceof ClienteMensualidad) {
-            valor = 0;
-        }
+        valor = registro.cliente.calcularCobro(valor);
 
         String referencia = "";
         switch (medioPago) {
@@ -128,10 +114,7 @@ public class ParqueaderoService {
                 return;
         }
 
-        if (!(registro.cliente instanceof ClienteMensualidad)) {
-            registro.cliente.pagar(valor);
-        }
-
+        registro.cliente.pagar(valor);
         registro.horaSalida = hora;
         registro.valor = valor;
         registro.medioPago = medioPago;
@@ -146,11 +129,7 @@ public class ParqueaderoService {
         System.out.println("Entrada:  " + registro.horaEntrada.toLocalTime());
         System.out.println("Salida:   " + hora.toLocalTime());
         System.out.println("Tiempo:   " + horas + " h");
-        if (registro.cliente instanceof ClienteMensualidad) {
-            System.out.println("Valor:    Mensualidad");
-        } else {
-            System.out.println("Valor:    " + String.format(Locale.ROOT, "$%,.0f", valor).replace(',', '.'));
-        }
+        System.out.println("Valor:    " + registro.cliente.describirCobro(valor));
         System.out.println("Pago:     " + medioPago);
         if (!referencia.equals("")) {
             System.out.println("Ref.:     " + referencia);
