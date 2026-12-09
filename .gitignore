@@ -1,0 +1,7 @@
+# Configuracion de IntelliJ IDEA
+.idea/
+*.iml
+
+# Archivos compilados de Java
+out/
+*.class
