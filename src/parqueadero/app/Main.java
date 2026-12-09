@@ -11,15 +11,28 @@ import parqueadero.notificacion.NotificadorCorreo;
 import parqueadero.repositorio.RepositorioMemoria;
 import parqueadero.roles.Administrador;
 import parqueadero.roles.Taquillero;
+import parqueadero.servicio.CalculadoraTarifa;
 import parqueadero.servicio.ParqueaderoService;
+import parqueadero.servicio.CalculadoraTiempo;
+import parqueadero.impresion.ImpresoraTiquetes;
+import parqueadero.pago.ProcesadorPagos;
+import parqueadero.servicio.CalculadoraTarifa;
+import parqueadero.reporte.GeneradorReporteMensual;
+import parqueadero.notificacion.ServicioNotificaciones;
 
 public class Main {
 
     public static void main(String[] args) {
         ParqueaderoService servicio = new ParqueaderoService(
                 new RepositorioMemoria(),
-                new NotificadorCorreo()
+                new ServicioNotificaciones(new NotificadorCorreo()),
+                new CalculadoraTiempo(),
+                new ImpresoraTiquetes(),
+                new CalculadoraTarifa(),
+                new ProcesadorPagos(),
+                new GeneradorReporteMensual()
         );
+
         Taquillero taquillero = new Taquillero("Pedro", servicio);
         Administrador administrador = new Administrador("Laura", servicio);
 
