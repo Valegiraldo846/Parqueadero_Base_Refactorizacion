@@ -1,15 +1,16 @@
 package parqueadero.servicio;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 
+import parqueadero.impresion.ImpresoraTiquetes;
 import parqueadero.modelo.Cliente;
 import parqueadero.modelo.Registro;
 import parqueadero.modelo.Vehiculo;
 import parqueadero.notificacion.ServicioNotificaciones;
-import parqueadero.repositorio.RepositorioRegistros;
-import parqueadero.impresion.ImpresoraTiquetes;
 import parqueadero.pago.ProcesadorPagos;
 import parqueadero.reporte.GeneradorReporteMensual;
+import parqueadero.repositorio.RepositorioRegistros;
 
 public class ParqueaderoService {
 
@@ -20,6 +21,7 @@ public class ParqueaderoService {
     private final CalculadoraTarifa calculadoraTarifa;
     private final ProcesadorPagos procesadorPagos;
     private final GeneradorReporteMensual generadorReporteMensual;
+    private final Map<String, Integer> cuposPorTipo;
 
     public ParqueaderoService(
             RepositorioRegistros repositorio,
@@ -28,7 +30,8 @@ public class ParqueaderoService {
             ImpresoraTiquetes impresora,
             CalculadoraTarifa calculadoraTarifa,
             ProcesadorPagos procesadorPagos,
-            GeneradorReporteMensual generadorReporteMensual) {
+            GeneradorReporteMensual generadorReporteMensual,
+            Map<String, Integer> cuposPorTipo) {
 
         this.repositorio = repositorio;
         this.servicioNotificaciones = servicioNotificaciones;
@@ -37,6 +40,7 @@ public class ParqueaderoService {
         this.calculadoraTarifa = calculadoraTarifa;
         this.procesadorPagos = procesadorPagos;
         this.generadorReporteMensual = generadorReporteMensual;
+        this.cuposPorTipo = Map.copyOf(cuposPorTipo);
     }
 
     public void registrarEntrada(
@@ -45,47 +49,28 @@ public class ParqueaderoService {
             LocalDateTime hora) {
 
         String identificador = vehiculo.getIdentificador();
+        String tipo = vehiculo.getTipo();
+        Integer cupos = tipo == null ? null : cuposPorTipo.get(tipo);
 
-        int cupos;
-
-        switch (vehiculo.getTipo()) {
-            case "CARRO":
-                cupos = 2;
-                break;
-
-            case "MOTO":
-                cupos = 3;
-                break;
-
-            case "BICICLETA":
-                cupos = 5;
-                break;
-
-            default:
-                System.out.println("Tipo de vehiculo no soportado: "
-                        + vehiculo.getTipo());
-                return;
+        if (cupos == null) {
+            System.out.println("Tipo de vehiculo no soportado: " + tipo);
+            return;
         }
 
-        if (repositorio.contarActivosPorTipo(vehiculo.getTipo()) >= cupos) {
-
-            System.out.println("No hay cupo para "
-                    + vehiculo.getTipo() + " (" + identificador + ")");
-
+        if (repositorio.contarActivosPorTipo(tipo) >= cupos) {
+            System.out.println("No hay cupo para " + tipo + " (" + identificador + ")");
             System.out.println();
             return;
         }
 
         Registro registro = new Registro();
-
         registro.identificador = identificador;
-        registro.tipo = vehiculo.getTipo();
+        registro.tipo = tipo;
         registro.cliente = cliente;
         registro.horaEntrada = hora;
         registro.activo = true;
 
         repositorio.guardar(registro);
-
         impresoraTiquetes.imprimirEntrada(registro);
     }
 
@@ -102,12 +87,8 @@ public class ParqueaderoService {
             return;
         }
 
-        long horas = calculadoraTiempo.calcularHoras(
-                registro.horaEntrada, hora);
-
-        double valor = calculadoraTarifa.calcularTarifa(
-                registro.tipo, horas);
-
+        long horas = calculadoraTiempo.calcularHoras(registro.horaEntrada, hora);
+        double valor = calculadoraTarifa.calcularTarifa(registro.tipo, horas);
         valor = registro.cliente.calcularCobro(valor);
 
         ProcesadorPagos.ResultadoPago resultado =
@@ -120,7 +101,6 @@ public class ParqueaderoService {
         }
 
         valor = resultado.valor();
-
         String referencia = resultado.referencia();
 
         registro.cliente.pagar(valor);
@@ -129,11 +109,8 @@ public class ParqueaderoService {
         registro.medioPago = medioPago;
         registro.activo = false;
 
-        impresoraTiquetes.imprimirSalida(
-                registro, horas, referencia);
-
+        impresoraTiquetes.imprimirSalida(registro, horas, referencia);
         servicioNotificaciones.notificarSalida(registro);
-
         System.out.println();
     }
 
@@ -146,7 +123,6 @@ public class ParqueaderoService {
     }
 
     public void enviarCorreoPromocional(String mensaje) {
-        servicioNotificaciones.enviarPromocion(
-                repositorio.listar(), mensaje);
+        servicioNotificaciones.enviarPromocion(repositorio.listar(), mensaje);
     }
 }
