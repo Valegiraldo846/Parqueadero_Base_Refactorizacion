@@ -45,7 +45,8 @@ public class ProcesadorPagos {
         System.out.println("======= CIERRE DE CAJA =======");
 
         for (MedioRegistrado medio : medios.values()) {
-            System.out.printf("%-10s%s%n", medio.etiqueta + ":", formatearValor(medio.total));
+            System.out.printf("%-9s %s%n",
+                    medio.etiqueta + ":", formatearValor(medio.total));
             total += medio.total;
         }
 

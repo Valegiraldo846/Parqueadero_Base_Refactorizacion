@@ -1,0 +1,12 @@
+package parqueadero.modelo;
+
+public class Camioneta extends Vehiculo {
+
+    public Camioneta(String placa) {
+        super(placa, "CAMIONETA");
+    }
+
+    public String getPlaca() {
+        return placa;
+    }
+}

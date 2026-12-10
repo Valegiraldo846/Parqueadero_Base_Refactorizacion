@@ -6,12 +6,14 @@ import java.util.Map;
 
 import parqueadero.impresion.ImpresoraTiquetes;
 import parqueadero.modelo.Bicicleta;
+import parqueadero.modelo.Camioneta;
 import parqueadero.modelo.Carro;
 import parqueadero.modelo.Cliente;
 import parqueadero.modelo.ClienteMensualidad;
 import parqueadero.modelo.Moto;
 import parqueadero.notificacion.NotificadorCorreo;
 import parqueadero.notificacion.ServicioNotificaciones;
+import parqueadero.pago.PagoDaviplata;
 import parqueadero.pago.PagoNequi;
 import parqueadero.pago.ProcesadorPagos;
 import parqueadero.pago.ProcesadorPagos.ResultadoPago;
@@ -30,28 +32,30 @@ public class Main {
 
         procesadorPagos.registrarMedio("EFECTIVO", "Efectivo",
                 valor -> new ResultadoPago(valor, ""));
-
         procesadorPagos.registrarMedio("TARJETA", "Tarjeta",
                 valor -> new ResultadoPago(valor + (valor * 0.03), ""));
-
         procesadorPagos.registrarMedio("NEQUI", "Nequi", new PagoNequi());
+        procesadorPagos.registrarMedio("DAVIPLATA", "Daviplata", new PagoDaviplata());
 
         Map<String, Integer> cuposPorTipo = Map.of(
                 "CARRO", 2,
                 "MOTO", 3,
-                "BICICLETA", 5
+                "BICICLETA", 5,
+                "CAMIONETA", 1
         );
 
         Map<String, Integer> tarifasPorTipo = Map.of(
                 "CARRO", 4000,
                 "MOTO", 2000,
-                "BICICLETA", 500
+                "BICICLETA", 500,
+                "CAMIONETA", 5000
         );
 
         Map<String, String> etiquetasReporte = new LinkedHashMap<>();
         etiquetasReporte.put("CARRO", "Carros");
         etiquetasReporte.put("MOTO", "Motos");
         etiquetasReporte.put("BICICLETA", "Bicicletas");
+        etiquetasReporte.put("CAMIONETA", "Camionetas");
 
         ParqueaderoService servicio = new ParqueaderoService(
                 new RepositorioMemoria(),
@@ -93,6 +97,11 @@ public class Main {
                 LocalDateTime.of(2026, 11, 27, 17, 0), "EFECTIVO");
         taquillero.registrarSalida("ZZZ000",
                 LocalDateTime.of(2026, 11, 27, 17, 5), "EFECTIVO");
+
+        taquillero.registrarEntrada(new Camioneta("JKL321"), jorge,
+                LocalDateTime.of(2026, 11, 27, 13, 0));
+        taquillero.registrarSalida("JKL321",
+                LocalDateTime.of(2026, 11, 27, 15, 30), "DAVIPLATA");
 
         administrador.cerrarCaja();
         administrador.generarReporteMensual();
