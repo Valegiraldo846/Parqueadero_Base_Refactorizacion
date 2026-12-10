@@ -1,6 +1,7 @@
 package parqueadero.app;
 
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import parqueadero.impresion.ImpresoraTiquetes;
@@ -41,14 +42,25 @@ public class Main {
                 "BICICLETA", 5
         );
 
+        Map<String, Integer> tarifasPorTipo = Map.of(
+                "CARRO", 4000,
+                "MOTO", 2000,
+                "BICICLETA", 500
+        );
+
+        Map<String, String> etiquetasReporte = new LinkedHashMap<>();
+        etiquetasReporte.put("CARRO", "Carros");
+        etiquetasReporte.put("MOTO", "Motos");
+        etiquetasReporte.put("BICICLETA", "Bicicletas");
+
         ParqueaderoService servicio = new ParqueaderoService(
                 new RepositorioMemoria(),
                 new ServicioNotificaciones(new NotificadorCorreo()),
                 new CalculadoraTiempo(),
                 new ImpresoraTiquetes(),
-                new CalculadoraTarifa(),
+                new CalculadoraTarifa(tarifasPorTipo),
                 procesadorPagos,
-                new GeneradorReporteMensual(),
+                new GeneradorReporteMensual(etiquetasReporte),
                 cuposPorTipo
         );
 

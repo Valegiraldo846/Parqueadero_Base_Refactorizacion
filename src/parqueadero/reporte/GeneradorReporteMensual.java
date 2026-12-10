@@ -1,39 +1,49 @@
 package parqueadero.reporte;
 
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
+
 import parqueadero.modelo.Registro;
 
 public class GeneradorReporteMensual {
 
-    public void generar(Iterable<Registro> registros) {
+    private final Map<String, String> etiquetasPorTipo;
 
-        int carros = 0;
-        int motos = 0;
-        int bicicletas = 0;
+    public GeneradorReporteMensual(Map<String, String> etiquetasPorTipo) {
+        this.etiquetasPorTipo = new LinkedHashMap<>(etiquetasPorTipo);
+    }
+
+    public void generar(Iterable<Registro> registros) {
+        Map<String, Integer> cantidadesPorTipo = new LinkedHashMap<>();
+
+        for (String tipo : etiquetasPorTipo.keySet()) {
+            cantidadesPorTipo.put(tipo, 0);
+        }
+
         double ingresos = 0;
 
-        for (Registro r : registros) {
-
-            if (r.tipo.equals("CARRO")) {
-                carros++;
-            } else if (r.tipo.equals("MOTO")) {
-                motos++;
-            } else if (r.tipo.equals("BICICLETA")) {
-                bicicletas++;
+        for (Registro registro : registros) {
+            if (cantidadesPorTipo.containsKey(registro.tipo)) {
+                int cantidad = cantidadesPorTipo.get(registro.tipo);
+                cantidadesPorTipo.put(registro.tipo, cantidad + 1);
             }
 
-            if (!r.activo) {
-                ingresos = ingresos + r.valor;
+            if (!registro.activo) {
+                ingresos += registro.valor;
             }
         }
 
         System.out.println("====== REPORTE MENSUAL =======");
-        System.out.println("Carros:     " + carros);
-        System.out.println("Motos:      " + motos);
-        System.out.println("Bicicletas: " + bicicletas);
+
+        for (Map.Entry<String, String> entrada : etiquetasPorTipo.entrySet()) {
+            String etiqueta = entrada.getValue();
+            int cantidad = cantidadesPorTipo.get(entrada.getKey());
+            System.out.printf("%-12s%d%n", etiqueta + ":", cantidad);
+        }
+
         System.out.println("Ingresos:   "
-                + String.format(Locale.ROOT, "$%,.0f", ingresos)
-                .replace(',', '.'));
+                + String.format(Locale.ROOT, "$%,.0f", ingresos).replace(',', '.'));
         System.out.println("==============================");
         System.out.println();
     }
