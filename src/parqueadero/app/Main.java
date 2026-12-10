@@ -16,23 +16,32 @@ import parqueadero.servicio.ParqueaderoService;
 import parqueadero.servicio.CalculadoraTiempo;
 import parqueadero.impresion.ImpresoraTiquetes;
 import parqueadero.pago.ProcesadorPagos;
-import parqueadero.servicio.CalculadoraTarifa;
 import parqueadero.reporte.GeneradorReporteMensual;
 import parqueadero.notificacion.ServicioNotificaciones;
+import parqueadero.pago.PagoNequi;
+import parqueadero.pago.ProcesadorPagos.ResultadoPago;
 
 public class Main {
 
     public static void main(String[] args) {
+        ProcesadorPagos procesadorPagos = new ProcesadorPagos();
+
+        procesadorPagos.registrarMedio("EFECTIVO", "Efectivo",
+                valor -> new ResultadoPago(valor, ""));
+
+        procesadorPagos.registrarMedio("TARJETA", "Tarjeta",
+                valor -> new ResultadoPago(valor + (valor * 0.03), ""));
+
+        procesadorPagos.registrarMedio("NEQUI", "Nequi", new PagoNequi());
         ParqueaderoService servicio = new ParqueaderoService(
                 new RepositorioMemoria(),
                 new ServicioNotificaciones(new NotificadorCorreo()),
                 new CalculadoraTiempo(),
                 new ImpresoraTiquetes(),
                 new CalculadoraTarifa(),
-                new ProcesadorPagos(),
+                procesadorPagos,
                 new GeneradorReporteMensual()
         );
-
         Taquillero taquillero = new Taquillero("Pedro", servicio);
         Administrador administrador = new Administrador("Laura", servicio);
 

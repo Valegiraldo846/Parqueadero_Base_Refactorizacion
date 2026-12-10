@@ -1,58 +1,64 @@
 package parqueadero.pago;
 
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 
 public class ProcesadorPagos {
 
-    private double totalEfectivo = 0;
-    private double totalTarjeta = 0;
-    private double totalNequi = 0;
-    private int consecutivoNequi = 1000;
+    private final Map<String, MedioRegistrado> medios = new LinkedHashMap<>();
 
     public record ResultadoPago(double valor, String referencia) {
     }
 
+    private static class MedioRegistrado {
+        private final String etiqueta;
+        private final MedioPago medioPago;
+        private double total;
+
+        private MedioRegistrado(String etiqueta, MedioPago medioPago) {
+            this.etiqueta = etiqueta;
+            this.medioPago = medioPago;
+        }
+    }
+
+    public void registrarMedio(String codigo, String etiqueta, MedioPago medioPago) {
+        medios.put(codigo, new MedioRegistrado(etiqueta, medioPago));
+    }
+
     public ResultadoPago procesarPago(String medioPago, double valor) {
+        MedioRegistrado medio = medios.get(Objects.requireNonNull(medioPago));
 
-        String referencia = "";
-
-        switch (medioPago) {
-            case "EFECTIVO":
-                totalEfectivo = totalEfectivo + valor;
-                break;
-
-            case "TARJETA":
-                valor = valor + (valor * 0.03);
-                totalTarjeta = totalTarjeta + valor;
-                break;
-
-            case "NEQUI":
-                consecutivoNequi++;
-                referencia = "NEQUI-" + consecutivoNequi;
-                totalNequi = totalNequi + valor;
-                break;
-
-            default:
-                return null;
+        if (medio == null) {
+            return null;
         }
 
-        return new ResultadoPago(valor, referencia);
+        ResultadoPago resultado = medio.medioPago.cobrar(valor);
+        medio.total += resultado.valor();
+        return resultado;
     }
 
     public void cerrarCaja() {
-
-        double total = totalEfectivo + totalTarjeta + totalNequi;
+        double total = 0;
 
         System.out.println("======= CIERRE DE CAJA =======");
-        System.out.println("Efectivo: " + String.format(Locale.ROOT, "$%,.0f", totalEfectivo).replace(',', '.'));
-        System.out.println("Tarjeta:  " + String.format(Locale.ROOT, "$%,.0f", totalTarjeta).replace(',', '.'));
-        System.out.println("Nequi:    " + String.format(Locale.ROOT, "$%,.0f", totalNequi).replace(',', '.'));
-        System.out.println("Total:    " + String.format(Locale.ROOT, "$%,.0f", total).replace(',', '.'));
+
+        for (MedioRegistrado medio : medios.values()) {
+            System.out.printf("%-10s%s%n", medio.etiqueta + ":", formatearValor(medio.total));
+            total += medio.total;
+        }
+
+        System.out.printf("%-10s%s%n", "Total:", formatearValor(total));
         System.out.println("==============================");
         System.out.println();
 
-        totalEfectivo = 0;
-        totalTarjeta = 0;
-        totalNequi = 0;
+        for (MedioRegistrado medio : medios.values()) {
+            medio.total = 0;
+        }
+    }
+
+    private String formatearValor(double valor) {
+        return String.format(Locale.ROOT, "$%,.0f", valor).replace(',', '.');
     }
 }
